@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAKTI | PGRI Kabupaten Pandeglang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Library Font Awesome untuk Ikon Media Sosial -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Library untuk Ekspor Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Library untuk Ekspor PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            /* Warna Merah Khas PGRI */
+            --primary: #e11d48;
+            --primary-dark: #be123c;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            overflow: hidden;
+        }
+
+        .sidebar-link.active {
+            background: linear-gradient(to right, var(--primary), #fb7185);
+            color: white;
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.2);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        #main-sidebar {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-hidden #main-sidebar {
+            margin-left: -256px;
+        }
+        
+        @media (max-width: 1024px) {
+            #main-sidebar {
+                position: fixed;
+                z-index: 50;
+                height: 100%;
+                left: -256px;
+            }
+            .sidebar-open #main-sidebar {
+                left: 0;
+            }
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.5);
+                backdrop-filter: blur(4px);
+                z-index: 40;
+            }
+            .sidebar-open .sidebar-overlay {
+                display: block;
+            }
+        }
+
+        input:focus, select:focus, textarea:focus {
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1);
+            border-color: var(--primary) !important;
+        }
+
+        .table-sticky-header th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #f1f5f9;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+            text-align: center !important;
+        }
+
+        .table-sticky-header th:hover {
+            background-color: #e2e8f0;
+        }
+
+        .modal-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .filter-pill.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        #login-screen {
+            background: linear-gradient(135deg, #450a0a 0%, #000000 100%);
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        #notif-dropdown {
+            transform-origin: top right;
+            transition: all 0.2s ease-out;
+            opacity: 0;
+            transform: scale(0.95) translateY(-10px);
+            pointer-events: none;
+        }
+        #notif-dropdown.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Tooltip Styles */
+        .tooltip-trigger { position: relative; }
+        .tooltip-trigger:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            z-index: 100;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        /* Toast Notification Styles */
+        #toast-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .toast {
+            background: #1e293b;
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.4rem;
+            animation: slideInRight 0.3s ease-out forwards;
+            pointer-events: auto;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- SCREEN LOGIN (Compact Version) -->
+    <div id="login-screen" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl px-8 py-6 space-y-4 relative overflow-hidden border border-slate-100">
+            <button onclick="toggleDevModal()" class="absolute top-4 right-4 p-2 text-rose-100 bg-rose-600 rounded-full hover:bg-rose-700 transition shadow-lg active:scale-90 z-10">
+                <i data-lucide="user" class="w-4 h-4"></i>
+            </button>
+
+            <div class="text-center space-y-1">
+                <div class="w-28 h-28 mx-auto mb-1 transition-transform hover:scale-105 duration-500 flex items-center justify-center">
+                    <img src="https://raw.githubusercontent.com/edibrata/image/main/Logo%20PGRI%20Official.png" alt="Logo PGRI" class="w-full h-full object-contain">
+                </div>
+                <div class="space-y-0.5">
+                    <h1 class="text-2xl font-black text-slate-900 tracking-tighter uppercase">SAKTI</h1>
+                    <div class="px-2">
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.12em] leading-tight mb-0.5">
+                            SISTEM ADMINISTRASI, KEUANGAN,<br>DAN TATA INFORMASI
+                        </p>
+                        <p class="text-[11px] text-rose-600 font-black uppercase tracking-[0.1em] leading-tight">
+                            PGRI KABUPATEN PANDEGLANG
+                        </p>
+                    </div>
+                </div>
+                <div class="w-10 h-0.5 bg-rose-500 mx-auto rounded-full opacity-30 mt-2"></div>
+            </div>
+
+            <form id="login-form" class="space-y-3">
+                <div class="space-y-1">
+                    <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest px-1">Pilih Jabatan</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-rose-500">
+                            <i data-lucide="user-circle" class="w-4 h-4"></i>
+                        </div>
+                        <select id="login-user" class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-100 rounded-lg focus:ring-4 focus:ring-rose-100 outline-none text-xs font-semibold transition appearance-none cursor-pointer">
+                            <option value="Pimpinan Organisasi">Pimpinan Organisasi</option>
+                            <option value="Pengelola Keuangan">Pengelola Keuangan</option>
+                            <option value="Pengelola Administrasi">Pengelola Administrasi</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[9px] font-bold text-slate-500 uppercase tracking-widest px-1">Kata Sandi</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-rose-500">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </div>
+                        <input type="password" id="login-pass" placeholder="••••••••" required class="w-full pl-10 pr-10 py-2 bg-slate-50 border border-slate-100 rounded-lg focus:ring-4 focus:ring-rose-100 outline-none text-xs transition font-medium">
+                        <button type="button" onclick="togglePasswordVisibility('login-pass', 'eye-icon-login')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-rose-600 transition">
+                            <i id="eye-icon-login" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 px-1 py-0.5">
+                    <input type="checkbox" id="login-remember" class="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
+                    <label for="login-remember" class="text-[10px] font-semibold text-slate-500 cursor-pointer select-none">Ingat Saya</label>
+                </div>
+
+                <button type="submit" class="w-full bg-rose-600 text-white py-2.5 rounded-lg font-bold hover:bg-rose-700 transition shadow-lg shadow-rose-100 flex items-center justify-center gap-2 active:scale-[0.98] text-xs">
+                    Masuk Sekarang <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <div class="text-center pt-2 border-t border-slate-100">
+                <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest leading-none mb-1">Developer & System Architect</p>
+                <p class="text-lg font-black text-rose-600 tracking-tighter uppercase leading-none">Edi Brata</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTENT -->
+    <div id="app-content" class="hidden">
+        <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <div class="flex h-screen overflow-hidden">
+            <!-- Sidebar -->
+            <aside id="main-sidebar" class="w-64 bg-slate-950 text-slate-300 flex-shrink-0 flex flex-col border-r border-slate-800 text-nowrap">
+                <div class="p-4 relative border-b border-slate-900 mb-1 flex items-center flex-col text-center">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <img src="https://raw.githubusercontent.com/edibrata/image/main/Logo%20PGRI%20Official.png" alt="Logo PGRI" class="w-8 h-8 object-contain">
+                        <span class="text-lg font-extrabold text-white tracking-tight uppercase">SAKTI</span>
+                    </div>
+                    <div class="space-y-1 text-center">
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.12em] leading-tight">
+                            SISTEM ADMINISTRASI, KEUANGAN,<br>DAN TATA INFORMASI
+                        </p>
+                        <p class="text-[10px] text-rose-500 font-black uppercase tracking-widest mt-0.5 border-t border-slate-900 pt-1 text-center leading-tight">
+                            PGRI KABUPATEN PANDEGLANG
+                        </p>
+                        <!-- Perkuat Branding Edi Brata (Elevated Position) -->
+                        <div class="mt-2 py-1 px-3 bg-rose-600/10 rounded-full border border-rose-500/20">
+                            <p class="text-[8px] text-rose-400 font-bold uppercase tracking-widest">Built & Managed By</p>
+                            <p class="text-[11px] text-white font-black uppercase tracking-tighter">Edi Brata</p>
+                        </div>
+                    </div>
+                    
+                    <button onclick="toggleSidebar()" class="lg:hidden absolute top-4 right-3 p-1.5 text-slate-500 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <nav class="flex-1 px-2 py-1 space-y-0 overflow-y-auto scrollbar-hide">
+                    <div id="nav-section-utama">
+                        <p class="text-[8px] font-bold text-slate-600 uppercase px-3 mb-1 mt-2 tracking-widest">Menu Utama</p>
+                        <button onclick="showTab('dashboard')" id="btn-dashboard" class="sidebar-link active w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium">
+                            <i data-lucide="layout-grid" class="w-4 h-4"></i> Dashboard
+                        </button>
+                        <button onclick="showTab('referensi')" id="btn-referensi" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900">
+                            <i data-lucide="database" class="w-4 h-4"></i> Data Referensi
+                        </button>
+                    </div>
+                    
+                    <div id="nav-section-modul">
+                        <p class="text-[8px] font-bold text-slate-600 uppercase px-3 mt-3 mb-1 tracking-widest">Modul Aplikasi</p>
+                        <button id="nav-keuangan" onclick="showTab('keuangan')" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900">
+                            <i data-lucide="banknote" class="w-4 h-4"></i> Keuangan & Kas
+                        </button>
+                        <button id="nav-surat" onclick="showTab('surat')" class="sidebar-link w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900">
+                            <i data-lucide="scroll" class="w-4 h-4"></i> Agenda Surat
+                        </button>
+                    </div>
+
+                    <div id="nav-section-laporan">
+                        <p class="text-[8px] font-bold text-slate-600 uppercase px-3 mt-3 mb-1 tracking-widest">Pelaporan</p>
+                        <button id="nav-export-finance" onclick="toggleExportModal('finance')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900 whitespace-nowrap">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-500 shrink-0"></i> Ekspor Keuangan
+                        </button>
+                        <button id="nav-export-mail" onclick="toggleExportModal('mail')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900 whitespace-nowrap">
+                            <i data-lucide="file-text" class="w-4 h-4 text-amber-500 shrink-0"></i> Ekspor Agenda Surat
+                        </button>
+                    </div>
+
+                    <div id="nav-section-sistem">
+                        <p class="text-[8px] font-bold text-slate-600 uppercase px-3 mt-3 mb-1 tracking-widest">Konfigurasi</p>
+                        <button onclick="backupToJson()" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900">
+                            <i data-lucide="cloud-download" class="w-4 h-4"></i> Backup (JSON)
+                        </button>
+                        <button onclick="document.getElementById('restore-input').click()" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-slate-900">
+                            <i data-lucide="cloud-upload" class="w-4 h-4"></i> Restore (JSON)
+                        </button>
+                        <input type="file" id="restore-input" class="hidden" accept=".json" onchange="restoreFromJson(this)">
+                    </div>
+
+                    <p class="text-[8px] font-bold text-slate-600 uppercase px-3 mt-3 mb-1 tracking-widest">Akun Pengguna</p>
+                    <button onclick="logout()" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-all text-xs font-medium hover:bg-rose-950/30 text-rose-400">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Sistem
+                    </button>
+                </nav>
+
+                <div class="p-3 mt-auto border-t border-slate-900/50">
+                    <div class="bg-slate-900/50 rounded-lg p-2 flex items-center gap-2.5 border border-slate-800 shadow-lg text-wrap">
+                        <img id="ref-avatar" src="" class="w-8 h-8 rounded-full border-2 border-rose-500 shrink-0" alt="Avatar">
+                        <div class="overflow-hidden">
+                            <p id="ref-display-name" class="text-[11px] font-bold text-white truncate"></p>
+                            <p id="user-role-label" class="text-[8px] text-slate-500 font-bold uppercase tracking-widest truncate"></p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-center text-slate-500 mt-2 uppercase tracking-widest font-bold">
+                        Powered By <span class="text-rose-500 font-black">Edi Brata</span>
+                    </p>
+                </div>
+            </aside>
+
+            <!-- Main Container -->
+            <main class="flex-1 flex flex-col overflow-hidden">
+                <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 flex items-center justify-between z-30">
+                    <div class="flex items-center gap-4 overflow-hidden">
+                        <button onclick="toggleSidebar()" class="p-2 text-slate-500 hover:bg-slate-100 rounded-lg transition-all shrink-0"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                        <h2 id="page-title" class="text-lg font-bold text-slate-800 tracking-tight truncate">Dashboard</h2>
+                    </div>
+                    <div class="flex items-center gap-4 shrink-0">
+                        <div class="hidden sm:flex flex-col items-end">
+                            <p id="live-time" class="text-xs font-bold text-rose-600 tabular-nums">00:00:00</p>
+                            <p id="live-date" class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter"></p>
+                        </div>
+                        <div class="h-6 w-[1px] bg-slate-200"></div>
+                        <div class="flex items-center gap-1.5 text-nowrap relative">
+                            <button onclick="toggleNotifDropdown()" class="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition">
+                                <i data-lucide="bell" class="w-5 h-5"></i>
+                                <span id="notif-dot" class="absolute top-2 right-2 w-1.5 h-1.5 bg-rose-500 rounded-full border-2 border-white hidden"></span>
+                            </button>
+                            
+                            <div id="notif-dropdown" class="absolute top-11 right-0 w-80 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+                                <div class="p-3 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+                                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Aktivitas Terbaru</span>
+                                    <button onclick="toggleNotifDropdown()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-50"></div>
+                            </div>
+
+                            <button onclick="toggleDevModal()" class="p-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-full transition flex items-center justify-center">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50/50">
+                    
+                    <!-- TAB DASHBOARD -->
+                    <section id="tab-dashboard" class="tab-content active space-y-6 text-wrap">
+                        <div class="bg-rose-600 rounded-xl p-8 text-white relative overflow-hidden shadow-xl">
+                            <div class="relative z-10">
+                                <h3 class="text-xl font-bold mb-1">Selamat Datang kembali, <span id="welcome-user">Admin</span>!</h3>
+                                <p id="dash-school-name" class="text-rose-100 max-w-md font-medium text-sm"></p>
+                            </div>
+                            <i data-lucide="sparkles" class="absolute -right-4 -top-4 w-40 h-40 text-rose-500/20 rotate-12"></i>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Saldo Kas Saat Ini</p>
+                                <h4 id="dash-total-balance" class="text-lg font-extrabold text-slate-900 tabular-nums">Rp 0</h4>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Pemasukan</p>
+                                <h4 id="dash-total-income" class="text-lg font-extrabold text-emerald-600 tabular-nums">Rp 0</h4>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Pengeluaran</p>
+                                <h4 id="dash-total-expense" class="text-lg font-extrabold text-rose-600 tabular-nums">Rp 0</h4>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Agenda Surat</p>
+                                <h4 id="dash-total-mail" class="text-lg font-extrabold text-rose-600 tabular-nums">0</h4>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="p-3 bg-slate-50 border-b border-slate-100 font-bold text-[10px] uppercase text-slate-500 tracking-widest flex items-center gap-2">
+                                 <i data-lucide="history" class="w-3.5 h-3.5"></i> Transaksi Terakhir
+                            </div>
+                            <div id="dash-list-finance" class="divide-y divide-slate-50"></div>
+                        </div>
+                    </section>
+
+                    <!-- TAB KEUANGAN -->
+                    <section id="tab-keuangan" class="tab-content space-y-6 text-wrap">
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[70vh]">
+                            <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-4">
+                                <div class="flex flex-col md:flex-row justify-between gap-4">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button onclick="toggleFinanceModal()" class="bg-rose-600 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-rose-700 transition flex items-center gap-2 shadow-lg shadow-rose-100"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Transaksi</button>
+                                        <button id="btn-bulk-delete-fin" onclick="deleteSelectedFinance()" class="hidden bg-slate-800 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-black transition flex items-center gap-2 shadow-lg shadow-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Terpilih</button>
+                                        <button onclick="toggleExportModal('finance')" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-[10px] font-bold border border-slate-200 hover:bg-slate-200 transition flex items-center gap-2"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="relative">
+                                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+                                            <input type="text" id="fin-search" placeholder="Cari Uraian..." oninput="handleFilterChange()" class="pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none text-[11px] w-40 transition-all">
+                                        </div>
+                                        <select id="fin-month-filter" onchange="handleFilterChange()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-600 outline-none cursor-pointer">
+                                            <option value="all">Semua Bulan</option>
+                                            <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+                                        </select>
+                                        <select id="fin-year-filter" onchange="handleFilterChange()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-600 outline-none cursor-pointer">
+                                            <option value="all">Semua Tahun</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 pt-2 border-t border-slate-200 text-nowrap overflow-x-auto scrollbar-hide">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mr-1">Filter:</span>
+                                    <button onclick="setTypeFilter('all')" id="type-all" class="filter-pill active px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase transition-all">Total (<span id="cnt-all">0</span>)</button>
+                                    <button onclick="setTypeFilter('pemasukan')" id="type-in" class="filter-pill px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase text-emerald-600 transition-all">Masuk (<span id="cnt-in">0</span>)</button>
+                                    <button onclick="setTypeFilter('pengeluaran')" id="type-out" class="filter-pill px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase text-rose-600 transition-all">Keluar (<span id="cnt-out">0</span>)</button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse" id="bku-table-main">
+                                    <thead class="table-sticky-header shadow-sm text-nowrap">
+                                        <tr class="bg-slate-100 text-slate-500">
+                                            <th class="px-2 py-2 w-8"><input type="checkbox" id="fin-check-all" onclick="toggleAllCheckboxes('fin')"></th>
+                                            <th onclick="handleSort('index')" class="px-2 py-2 text-[9px] font-bold uppercase w-10">NO.</th>
+                                            <th onclick="handleSort('date')" class="px-3 py-2 text-[9px] font-bold uppercase w-24">Tanggal</th>
+                                            <th onclick="handleSort('desc')" class="px-4 py-2 text-[9px] font-bold uppercase min-w-[200px]">Uraian Transaksi</th>
+                                            <th onclick="handleSort('volume')" class="px-2 py-2 text-[9px] font-bold uppercase w-10">Vol.</th>
+                                            <th onclick="handleSort('unit')" class="px-2 py-2 text-[9px] font-bold uppercase w-14">Satuan</th>
+                                            <th onclick="handleSort('unitPrice')" class="px-3 py-2 text-[9px] font-bold uppercase w-28 text-right">Hrg Satuan</th>
+                                            <th onclick="handleSort('amount_in')" class="px-3 py-2 text-[9px] font-bold uppercase w-28 text-right">Masuk (Rp.)</th>
+                                            <th onclick="handleSort('amount_out')" class="px-3 py-2 text-[9px] font-bold uppercase w-28 text-right">Keluar (Rp.)</th>
+                                            <th onclick="handleSort('saldo')" class="px-3 py-2 text-[9px] font-bold uppercase w-32 bg-slate-200/30 text-right">Saldo</th>
+                                            <th class="px-2 py-2 w-16 text-[9px] font-bold uppercase">AKSI</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="table-finance-body" class="divide-y divide-slate-100 text-[12px] tabular-nums"></tbody>
+                                </table>
+                                <div id="finance-empty-state" class="p-20 text-center flex flex-col items-center hidden">
+                                    <i data-lucide="search-x" class="w-10 h-10 text-slate-200 mb-3"></i>
+                                    <h6 class="font-bold text-slate-800 text-xs uppercase tracking-widest">Data tidak ditemukan</h6>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-slate-900 text-white flex flex-wrap justify-between items-center gap-4 mt-auto">
+                                <span class="text-[10px] font-bold uppercase flex items-center gap-2"><i data-lucide="calculator" class="w-3.5 h-3.5 text-rose-400"></i> Rekapitulasi</span>
+                                <div class="flex gap-6">
+                                    <div class="flex flex-col items-end"><span class="text-[8px] text-slate-400 uppercase font-bold">Total Masuk</span><span id="sum-in" class="text-emerald-400 font-extrabold text-xs">Rp. 0</span></div>
+                                    <div class="flex flex-col items-end"><span class="text-[8px] text-slate-400 uppercase font-bold">Total Keluar</span><span id="sum-out" class="text-rose-400 font-extrabold text-xs">Rp. 0</span></div>
+                                    <div class="flex flex-col items-end border-l border-slate-700 pl-6"><span class="text-[8px] text-rose-300 uppercase font-bold tracking-widest">Saldo Akhir</span><span id="sum-net" class="font-extrabold text-xs text-white">Rp. 0</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- TAB SURAT -->
+                    <section id="tab-surat" class="tab-content space-y-6 text-wrap">
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[70vh]">
+                            <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-4">
+                                <div class="flex flex-col md:flex-row justify-between gap-4">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button onclick="toggleMailModal()" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-amber-700 transition flex items-center gap-2 shadow-lg shadow-amber-100"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Agenda</button>
+                                        <button id="btn-bulk-delete-mail" onclick="deleteSelectedMail()" class="hidden bg-slate-800 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-black transition flex items-center gap-2 shadow-lg shadow-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Terpilih</button>
+                                        <button onclick="toggleExportModal('mail')" class="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-[10px] font-bold border border-slate-200 hover:bg-slate-200 transition flex items-center gap-2"><i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor</button>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <div class="relative">
+                                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+                                            <input type="text" id="mail-search" placeholder="Cari Agenda..." oninput="handleMailFilterChange()" class="pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none text-[11px] w-40 transition-all">
+                                        </div>
+                                        <select id="mail-month-filter" onchange="handleMailFilterChange()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-600 outline-none cursor-pointer">
+                                            <option value="all">Semua Bulan</option>
+                                            <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option><option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+                                        </select>
+                                        <select id="mail-year-filter" onchange="handleMailFilterChange()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px] font-bold text-slate-600 outline-none cursor-pointer">
+                                            <option value="all">Semua Tahun</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 pt-2 border-t border-slate-200 text-nowrap overflow-x-auto scrollbar-hide">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mr-1">Filter:</span>
+                                    <button onclick="setTypeFilterMail('all')" id="mtype-all" class="filter-pill active px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase transition-all">Total (<span id="mcnt-all">0</span>)</button>
+                                    <button onclick="setTypeFilterMail('Masuk')" id="mtype-in" class="filter-pill px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase text-blue-600 transition-all">Masuk (<span id="mcnt-in">0</span>)</button>
+                                    <button onclick="setTypeFilterMail('Keluar')" id="mtype-out" class="filter-pill px-3 py-1 border border-slate-200 rounded-full text-[9px] font-bold uppercase text-orange-600 transition-all">Keluar (<span id="mcnt-out">0</span>)</button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse">
+                                    <thead class="table-sticky-header shadow-sm text-nowrap">
+                                        <tr class="bg-slate-100 text-slate-500">
+                                            <th class="px-2 py-2 w-8"><input type="checkbox" id="mail-check-all" onclick="toggleAllCheckboxes('mail')"></th>
+                                            <th onclick="handleMailSort('index')" class="px-2 py-2 text-[9px] font-bold uppercase w-10">NO.</th>
+                                            <th onclick="handleMailSort('type')" class="px-3 py-2 text-[9px] font-bold uppercase w-20">JENIS</th>
+                                            <th onclick="handleMailSort('date')" class="px-3 py-2 text-[9px] font-bold uppercase w-24">TANGGAL</th>
+                                            <th onclick="handleMailSort('no')" class="px-4 py-2 text-[9px] font-bold uppercase min-w-[140px]">NOMOR SURAT</th>
+                                            <th onclick="handleMailSort('fromTo')" class="px-4 py-2 text-[9px] font-bold uppercase min-w-[140px]">ASAL / TUJUAN</th>
+                                            <th onclick="handleMailSort('subject')" class="px-4 py-2 text-[9px] font-bold uppercase min-w-[180px]">PERIHAL</th>
+                                            <th class="px-2 py-2 w-16 text-[9px] font-bold uppercase tracking-widest">AKSI</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="table-mail-body" class="divide-y divide-slate-100 text-[12px] tabular-nums"></tbody>
+                                </table>
+                                <div id="mail-empty-state" class="p-20 text-center flex flex-col items-center hidden">
+                                    <i data-lucide="mail-warning" class="w-10 h-10 text-slate-200 mb-3"></i>
+                                    <h6 class="font-bold text-slate-800 text-xs uppercase tracking-widest">Agenda tidak ditemukan</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- TAB REFERENSI -->
+                    <section id="tab-referensi" class="tab-content space-y-6 text-wrap">
+                        <div class="bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+                            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                                <div class="p-2 bg-rose-50 text-rose-600 rounded-lg shrink-0">
+                                    <i data-lucide="database" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-extrabold text-slate-800 tracking-tight">Konfigurasi & Data Referensi</h3>
+                                    <p class="text-[11px] text-slate-400 font-medium">Kelola identitas organisasi dan hak akses keamanan sistem.</p>
+                                </div>
+                            </div>
+
+                            <form id="form-referensi" class="space-y-6">
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center text-slate-500 font-bold text-[9px]">01</span>
+                                        <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Identitas Unit Organisasi</h4>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 pl-8">
+                                        <div class="md:col-span-2 space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Nama Unit Organisasi</label>
+                                            <input type="text" id="ref-school-name" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:bg-white transition outline-none">
+                                        </div>
+                                        <div class="md:col-span-2 space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Alamat Lengkap</label>
+                                            <input type="text" id="ref-school-address" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white transition outline-none">
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Identitas Unit (ID/NPA)</label>
+                                            <input type="text" id="ref-npsn" placeholder="Contoh: PGRI-PDG" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-rose-600 focus:bg-white outline-none">
+                                        </div>
+                                        <div class="space-y-1">
+                                            <!-- Penambahan Masa Bakti pada Referensi -->
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Masa Bakti (Romawi)</label>
+                                            <input type="text" id="ref-masa-bakti" placeholder="Contoh: XXIII" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold outline-none focus:bg-white">
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Wilayah (Desa/Kelurahan)</label>
+                                            <div class="grid grid-cols-3 gap-2">
+                                                <select id="ref-school-village-type" class="col-span-1 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-[9px] font-bold outline-none cursor-pointer">
+                                                    <option value="">Pilih</option><option value="Desa">Desa</option><option value="Kelurahan">Kelurahan</option>
+                                                </select>
+                                                <input type="text" id="ref-school-village-name" placeholder="Nama" required class="col-span-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                            </div>
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Kecamatan</label>
+                                            <input type="text" id="ref-school-district" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Kabupaten/Kota</label>
+                                            <div class="grid grid-cols-3 gap-2">
+                                                <select id="ref-school-city-type" class="col-span-1 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1.5 text-[9px] font-bold outline-none cursor-pointer">
+                                                    <option value="">Pilih</option><option value="Kabupaten">Kabupaten</option><option value="Kota">Kota</option>
+                                                </select>
+                                                <input type="text" id="ref-school-city-name" placeholder="Nama" required class="col-span-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                            </div>
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Provinsi</label>
+                                            <input type="text" id="ref-school-province" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4 pl-8 border-l border-slate-100 ml-3">
+                                    <div class="space-y-2 relative">
+                                        <div class="absolute -left-[2.5rem] top-0 w-6 h-6 bg-rose-600 rounded-md flex items-center justify-center text-white shadow-lg"><i data-lucide="award" class="w-3 h-3"></i></div>
+                                        <h4 class="text-[9px] font-black text-rose-500 uppercase tracking-[0.2em]">Pimpinan (Super Admin)</h4>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                            <input type="text" id="ref-principal-name" placeholder="Nama Lengkap" required class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                                            <div class="flex gap-1.5">
+                                                <div class="w-16 bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-500 select-none">NPA</div>
+                                                <input type="hidden" id="ref-principal-id-type" value="NPA">
+                                                <input type="text" id="ref-principal-nip" placeholder="NPA Pimpinan" required class="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                            </div>
+                                            <div class="relative">
+                                                <input type="password" id="ref-principal-password" placeholder="Pass Login" required class="w-full px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono pr-8 outline-none">
+                                                <button type="button" onclick="togglePasswordVisibility('ref-principal-password', 'eye-pimpinan')" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-rose-400"><i id="eye-pimpinan" data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2 relative">
+                                        <div class="absolute -left-[2.5rem] top-0 w-6 h-6 bg-emerald-600 rounded-md flex items-center justify-center text-white shadow-lg"><i data-lucide="banknote" class="w-3 h-3"></i></div>
+                                        <h4 class="text-[9px] font-black text-emerald-600 uppercase tracking-[0.2em]">Pengelola Keuangan</h4>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                            <input type="text" id="ref-treasurer-name" placeholder="Nama Lengkap" required class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                                            <div class="flex gap-1.5">
+                                                <div class="w-16 bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-500 select-none">NPA</div>
+                                                <input type="hidden" id="ref-treasurer-id-type" value="NPA">
+                                                <input type="text" id="ref-treasurer-nip" placeholder="NPA Bendahara" required class="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                            </div>
+                                            <div class="relative">
+                                                <input type="password" id="ref-treasurer-password" placeholder="Pass Login" required class="w-full px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono pr-8 outline-none">
+                                                <button type="button" onclick="togglePasswordVisibility('ref-treasurer-password', 'eye-keuangan')" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-rose-400"><i id="eye-keuangan" data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2 relative">
+                                        <div class="absolute -left-[2.5rem] top-0 w-6 h-6 bg-amber-600 rounded-md flex items-center justify-center text-white shadow-lg"><i data-lucide="scroll" class="w-3 h-3"></i></div>
+                                        <h4 class="text-[9px] font-black text-amber-600 uppercase tracking-[0.2em]">Pengelola Administrasi</h4>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                            <input type="text" id="ref-manager-name" placeholder="Nama Lengkap" required class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                                            <div class="flex gap-1.5">
+                                                <div class="w-16 bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center text-[9px] font-bold text-slate-500 select-none">NPA</div>
+                                                <input type="hidden" id="ref-manager-id-type" value="NPA">
+                                                <input type="text" id="ref-manager-nip" placeholder="NPA Sekretaris" required class="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none">
+                                            </div>
+                                            <div class="relative">
+                                                <input type="password" id="ref-manager-password" placeholder="Pass Login" required class="w-full px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono pr-8 outline-none">
+                                                <button type="button" onclick="togglePasswordVisibility('ref-manager-password', 'eye-admin')" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-rose-400"><i id="eye-admin" data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pt-2">
+                                    <button type="submit" class="w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-black transition shadow-2xl flex items-center justify-center gap-3 active:scale-[0.98]">
+                                        <i data-lucide="save-all" class="w-4 h-4 text-rose-400"></i> Simpan Konfigurasi
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL PROFIL PENGEMBANG -->
+    <div id="dev-modal" class="modal-overlay fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="bg-white w-full max-sm rounded-3xl shadow-2xl overflow-hidden relative border border-white/20">
+            <div class="h-20 bg-gradient-to-r from-rose-600 to-rose-900 relative">
+                <button onclick="toggleDevModal()" class="absolute top-4 right-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="px-6 pb-8 -mt-12 text-center flex flex-col items-center">
+                <div class="relative group mb-4">
+                    <div class="w-28 h-28 p-1 bg-white rounded-2xl shadow-2xl ring-4 ring-white overflow-hidden cursor-pointer transition-all duration-500 hover:scale-105" onclick="zoomDevPhoto()">
+                        <img src="https://raw.githubusercontent.com/edibrata/image/main/FotoEdiBrata.jpg" class="w-full h-full object-cover rounded-xl" alt="Edi Brata">
+                        <div class="absolute inset-0 bg-rose-600/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-emerald-500 w-6 h-6 rounded-full border-4 border-white flex items-center justify-center shadow-lg"><span class="w-2 bg-white rounded-full animate-pulse h-2"></span></div>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900 tracking-tight">Edi Brata</h2>
+                        <p class="text-[11px] text-slate-500 font-bold uppercase tracking-widest">Carita, Pandeglang Banten</p>
+                    </div>
+                    
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <a href="https://www.tiktok.com/@edibrataeb" target="_blank" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-black hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="TikTok"><i class="fab fa-tiktok text-lg"></i></a>
+                        <a href="https://www.instagram.com/edibrata/" target="_blank" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-gradient-to-tr hover:from-yellow-400 hover:to-purple-600 hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="Instagram"><i class="fab fa-instagram text-lg"></i></a>
+                        <a href="https://web.facebook.com/uebrata" target="_blank" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-blue-600 hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="Facebook"><i class="fab fa-facebook-f text-lg"></i></a>
+                        <a href="https://www.youtube.com/@EduOnlineEB" target="_blank" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-red-600 hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="YouTube"><i class="fab fa-youtube text-lg"></i></a>
+                        <a href="mailto:edibratabanten@gmail.com" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-rose-600 hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="Email"><i class="fas fa-envelope text-lg"></i></a>
+                        <a href="https://wa.me/6287773949015" target="_blank" class="tooltip-trigger p-2.5 bg-slate-50 rounded-xl text-slate-600 hover:bg-emerald-600 hover:text-white transition-all transform hover:-translate-y-1 shadow-sm" data-tooltip="WhatsApp"><i class="fab fa-whatsapp text-lg"></i></a>
+                    </div>
+                    
+                    <p class="text-[9px] text-slate-400 font-extrabold uppercase tracking-[0.2em] leading-relaxed">"KHAIRUNNAS ANFA'UHUM LINNAS"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ZOOM FOTO -->
+    <div id="zoom-photo-modal" class="modal-overlay fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl" onclick="closeZoomPhoto()">
+        <img src="https://raw.githubusercontent.com/edibrata/image/main/FotoEdiBrata.jpg" class="max-w-full max-h-[85vh] rounded-3xl shadow-2xl border-4 border-white/10 transform transition-transform duration-500 hover:scale-105" alt="Zoom Foto">
+        <p class="absolute bottom-10 text-white/50 text-xs font-bold uppercase tracking-widest">Klik dimana saja untuk menutup</p>
+    </div>
+
+    <!-- MODAL TAMBAH TRANSAKSI KEUANGAN -->
+    <div id="finance-modal" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+        <div class="modal-container bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden border border-rose-100">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-rose-100 text-rose-600 rounded-lg"><i data-lucide="plus-circle" class="w-5 h-5"></i></div>
+                    <div><h3 class="font-bold text-sm text-slate-800" id="modal-title">Tambah Transaksi Baru</h3><p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Keuangan & Kas</p></div>
+                </div>
+                <button onclick="toggleFinanceModal()" class="p-2 text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-finance" class="p-6 space-y-4">
+                <input type="hidden" id="fin-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Tanggal Transaksi</label>
+                        <input type="date" id="fin-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none focus:bg-white transition-all">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Jenis Mutasi Kas</label>
+                        <select id="fin-type" class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold outline-none cursor-pointer focus:bg-white transition-all">
+                            <option value="pemasukan" class="text-emerald-600 font-bold">Penerimaan (+)</option>
+                            <option value="pengeluaran" class="text-rose-600 font-bold">Pengeluaran (-)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Uraian / Keterangan Transaksi</label>
+                    <input type="text" id="fin-desc" placeholder="Contoh: Pembayaran Dana Operisasi" required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none focus:bg-white transition-all">
+                </div>
+                <div class="grid grid-cols-12 gap-3 items-end">
+                    <div class="col-span-3 space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Volume</label>
+                        <input type="number" id="fin-volume" placeholder="1" min="1" step="any" required oninput="calculateFormTotal()" class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none focus:bg-white transition-all">
+                    </div>
+                    <div class="col-span-3 space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Satuan</label>
+                        <input type="text" id="fin-unit" placeholder="Pcs" class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none focus:bg-white transition-all">
+                    </div>
+                    <div class="col-span-6 space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Harga Satuan</label>
+                        <div class="relative flex items-center">
+                            <span class="absolute left-3 text-[10px] font-bold text-slate-400">Rp.</span>
+                            <input type="text" id="fin-unit-price" placeholder="0" required oninput="handleUnitPriceInput(this); calculateFormTotal()" class="w-full pl-10 pr-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold tabular-nums outline-none focus:bg-white transition-all text-right text-rose-600">
+                        </div>
+                    </div>
+                </div>
+                <div class="p-3 bg-slate-900 rounded-xl border border-rose-500/20 shadow-inner flex justify-between items-center">
+                    <span class="text-[8px] font-black text-rose-400 uppercase tracking-[0.2em]">Estimasi Total Transaksi</span>
+                    <span id="fin-display-total" class="text-white font-black text-base tabular-nums">Rp. 0</span>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="toggleFinanceModal()" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-600 font-bold rounded-lg hover:bg-slate-200 transition text-[10px] uppercase tracking-widest">Batal</button>
+                    <button type="submit" class="flex-[1.5] bg-rose-600 text-white py-2.5 font-bold rounded-lg hover:bg-rose-700 transition shadow-lg flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Transaksi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH AGENDA SURAT -->
+    <div id="mail-modal" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+        <div class="modal-container bg-white w-full max-w-xl rounded-xl shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-amber-100 text-amber-600 rounded-lg"><i data-lucide="mail-plus" class="w-5 h-5"></i></div>
+                    <div><h3 class="font-bold text-sm text-slate-800" id="mail-modal-title">Registrasi Agenda Baru</h3><p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Agenda Surat</p></div>
+                </div>
+                <button onclick="toggleMailModal()" class="p-2 text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-surat-modal" class="p-6 space-y-4">
+                <input type="hidden" id="mail-id-modal">
+                <div class="space-y-1">
+                    <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Jenis Agenda</label>
+                    <div class="flex gap-2 p-1 bg-slate-100 rounded-lg">
+                        <label class="flex-1 cursor-pointer"><input type="radio" name="mail-type-modal" value="Masuk" checked class="hidden peer"><div class="py-1.5 text-center rounded-md text-[10px] font-bold transition peer-checked:bg-white peer-checked:text-blue-600 peer-checked:shadow-sm text-slate-500 uppercase">Surat Masuk</div></label>
+                        <label class="flex-1 cursor-pointer"><input type="radio" name="mail-type-modal" value="Keluar" class="hidden peer"><div class="py-1.5 text-center rounded-md text-[10px] font-bold transition peer-checked:bg-white peer-checked:text-orange-600 peer-checked:shadow-sm text-slate-500 uppercase">Surat Keluar</div></label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Tanggal Surat</label>
+                        <input type="date" id="mail-date-modal" required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Nomor Surat</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="mail-no-modal" placeholder="Contoh: 001/SK/2024" required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold text-slate-700 outline-none pr-10">
+                            <button type="button" id="btn-open-generator" onclick="toggleMailGenerator()" title="Generator Nomor" class="absolute right-1 bg-amber-600 text-white p-1.5 rounded-md hover:bg-amber-700 transition hidden"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label id="mail-from-to-label" class="text-[9px] font-bold text-slate-500 uppercase px-1">Asal</label>
+                    <input type="text" id="mail-from-to-modal" placeholder="Instansi atau Nama Pengirim/Tujuan" required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none transition-all">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Perihal (Isi Ringkas)</label>
+                    <textarea id="mail-subject-modal" rows="2" placeholder="Deskripsi singkat isi surat..." required class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs outline-none transition-all resize-none"></textarea>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="toggleMailModal()" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-600 font-bold rounded-lg hover:bg-slate-200 transition text-[10px] uppercase tracking-widest">Batal</button>
+                    <button type="submit" class="flex-[1.5] bg-amber-600 text-white py-2.5 font-bold rounded-lg hover:bg-amber-700 transition shadow-lg flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest"><i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Agenda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL OPSI EKSPOR LAPORAN -->
+    <div id="export-modal" class="modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
+        <div class="modal-container bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-rose-100 text-rose-600 rounded-lg"><i data-lucide="download" class="w-5 h-5"></i></div>
+                    <div><h3 class="font-bold text-sm text-slate-800" id="export-modal-title">Opsi Ekspor Laporan</h3><p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest" id="export-modal-subtitle">Pilih Format Laporan</p></div>
+                </div>
+                <button onclick="toggleExportModal()" class="p-2 text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="bg-rose-50/50 p-4 rounded-xl border border-rose-100/50 space-y-3">
+                    <span class="text-[9px] font-bold text-rose-600 uppercase tracking-widest block">Rentang Periode (Opsional)</span>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="date" id="export-date-from" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-[10px] outline-none">
+                        <input type="date" id="export-date-to" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-[10px] outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-2">
+                    <button id="btn-export-excel" class="group flex items-center justify-between p-3 bg-white border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 rounded-xl transition-all">
+                        <div class="flex items-center gap-3 text-left">
+                            <div class="p-2 bg-emerald-100 text-emerald-600 rounded-lg group-hover:bg-emerald-500 group-hover:text-white transition-colors"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i></div>
+                            <div><p class="text-xs font-bold text-slate-800 leading-none mb-1">Microsoft Excel</p><p class="text-[9px] text-slate-400 font-medium uppercase tracking-widest">Ekspor ke Format .xlsx</p></div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+                    </button>
+                    <button id="btn-export-pdf" class="group flex items-center justify-between p-3 bg-white border border-slate-200 hover:border-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+                        <div class="flex items-center gap-3 text-left">
+                            <div class="p-2 bg-rose-100 text-rose-600 rounded-lg group-hover:bg-rose-500 group-hover:text-white transition-colors"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                            <div><p class="text-xs font-bold text-slate-800 leading-none mb-1">Dokumen PDF</p><p class="text-[9px] text-slate-400 font-medium uppercase tracking-widest">Ekspor ke Format .pdf</p></div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 text-center"><button onclick="toggleExportModal()" class="text-[9px] font-bold text-slate-400 hover:text-slate-600 uppercase tracking-widest transition">Batal & Tutup Panel</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL GENERATOR NOMOR SURAT (PENYESUAIAN KAIDAH PB PGRI 2025) -->
+    <div id="mail-generator-modal" class="modal-overlay fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="modal-container bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden border border-amber-100">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-amber-50/30">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-amber-100 text-amber-600 rounded-lg"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+                    <div><h3 class="font-bold text-sm text-slate-800">Generator Nomor Otomatis</h3><p class="text-[9px] text-amber-600 font-bold uppercase tracking-widest">PB PGRI No. 38/PO/PB/XXIII/2025</p></div>
+                </div>
+                <button onclick="toggleMailGenerator()" class="p-2 text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Nomor Urut (Register)</label>
+                        <input type="number" id="gen-no-urut" min="1" class="w-full px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-xs font-bold outline-none" oninput="autoGenerateNoSurat()">
+                        <p id="hint-no-urut" class="text-[8px] text-rose-500 font-bold mt-1 uppercase italic"></p>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Pilih Jenis Surat</label>
+                        <select id="gen-jenis-surat" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-[10px] outline-none cursor-pointer" onchange="updateLetterCode()"></select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Kode Provinsi (Banten)</label>
+                        <input type="text" id="gen-prov" value="BTE" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Kode Wilayah (Pandeglang)</label>
+                        <input type="text" id="gen-wil" value="36.01" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Masa Bakti</label>
+                        <input type="text" id="gen-masa-bakti" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-bold text-slate-500 uppercase px-1">Tahun</label>
+                        <input type="text" id="gen-tahun" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-600">
+                    </div>
+                </div>
+                <div class="p-4 bg-slate-900 rounded-xl border border-amber-500/30 shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col items-center gap-1">
+                        <span class="text-[8px] font-black text-amber-500 uppercase tracking-[0.3em]">Hasil Tergenerate (Sesuai Pedoman)</span>
+                        <div id="gen-result-display" class="text-base font-extrabold text-white tracking-tight tabular-nums break-all text-center leading-relaxed">---</div>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="toggleMailGenerator()" class="flex-1 px-4 py-2.5 bg-slate-100 text-slate-600 font-bold rounded-lg hover:bg-slate-200 transition text-[10px] uppercase tracking-widest">Tutup</button>
+                    <button type="button" onclick="applyGeneratedNumber()" class="flex-[1.5] bg-slate-900 text-white py-2.5 font-bold rounded-lg hover:bg-black transition shadow-lg flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest"><i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i> Gunakan Nomor</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * STATE & DATA INITIALIZATION
+         */
+        const DEFAULT_REF = {
+            schoolName: "PGRI Kabupaten Pandeglang", address: "Jl. Pendidikan No. 1, Pandeglang", schoolVillageType: "Kelurahan", schoolVillageName: "Pandeglang", schoolCityType: "Kabupaten", schoolCityName: "Pandeglang", district: "Pandeglang", province: "Banten", npsn: "PGRI-PDG",
+            principalName: "Ketua PGRI Pandeglang", principalNip: "000.000.000", principalPassword: "EdiBrata#1", principalIdType: "NPA",
+            treasurerName: "Bendahara PGRI", treasurerNip: "111.111.111", treasurerPassword: "Money#1", treasurerIdType: "NPA",
+            managerName: "Sekretaris PGRI", managerNip: "222.222.222", managerPassword: "Letter#2", managerIdType: "NPA",
+            masaBakti: "XXIII" // Penambahan default Masa Bakti
+        };
+
+        const INDEKS_MAPPING = [
+            { jenis: "Anak Putus Sekolah", kode: "463" }, { jenis: "Asuransi", kode: "842.3" }, { jenis: "Buku", kode: "425" }, { jenis: "Cuti Haji", kode: "855" }, { jenis: "Cuti Hamil", kode: "854" }, { jenis: "Cuti Sakit", kode: "853" }, { jenis: "Daftar 1", kode: "421" }, { jenis: "Daftar Keluarga", kode: "873.4" }, { jenis: "Daftar Urut Kepangkatan", kode: "834" }, { jenis: "Gedung Kantor", kode: "011" }, { jenis: "Gedung Sekolah", kode: "425" }, { jenis: "Guru Teladan", kode: "424" }, { jenis: "Karya Tulis", kode: "424" }, { jenis: "Kenaikan Pangkat", kode: "823.1" }, { jenis: "Kepegawaian", kode: "800" }, { jenis: "Kepramukaan", kode: "428" }, { jenis: "Keputusan", kode: "421.2" }, { jenis: "Kesehatan", kode: "842.2" }, { jenis: "Kesenian", kode: "431" }, { jenis: "Keterangan", kode: "421.2" }, { jenis: "Keuangan", kode: "008" }, { jenis: "Komite", kode: "863" }, { jenis: "Kuliah", kode: "423" }, { jenis: "Kursus/Penataran", kode: "893.3" }, { jenis: "Pendataan Subsidi", kode: "972" }, { jenis: "Pendidikan", kode: "420" }, { jenis: "Perjalanan Dinas", kode: "841.5" }, { jenis: "Perlengkapan Sekolah", kode: "425" }, { jenis: "Pernyataan", kode: "421.2" }, { jenis: "PMI", kode: "468" }, { jenis: "Sekolah Dasar", kode: "421.2" }, { jenis: "Taspen", kode: "842.1" }, { jenis: "Tenaga Pengajar", kode: "986" }, { jenis: "Tenaga Sukarela", kode: "564" }, { jenis: "Tugas", kode: "421.2" }, { jenis: "Ujian", kode: "424" }, { jenis: "UKS", kode: "442" }, { jenis: "Undangan", kode: "005" }, { jenis: "Urusan Dalam", kode: "010" }, { jenis: "Zakat Fitrah", kode: "451" }
+        ];
+
+        // Pembaruan Mapping Jenis Surat sesuai PDF PB PGRI 2025
+        const JENIS_SURAT_MAPPING = [
+            { jenis: "Surat Rahasia", kode: "Rhs" }, { jenis: "Surat Terbatas", kode: "Tbs" }, { jenis: "Surat Biasa (Umum)", kode: "Um" }, { jenis: "Surat Undangan", kode: "Und" }, { jenis: "Surat Tugas", kode: "Tgs" }, { jenis: "Surat Keterangan", kode: "Ket" }, { jenis: "Surat Edaran", kode: "Se" }, { jenis: "Perjanjian Kerjasama", kode: "Pks" }, { jenis: "Surat Kuasa", kode: "Kua" }, { jenis: "Surat Pernyataan", kode: "Per" }, { jenis: "Surat Pengumuman", kode: "Png" }, { jenis: "Surat Pengantar", kode: "Pgt" }, { jenis: "Surat Rekomendasi", kode: "Rkm" }, { jenis: "Surat Teguran", kode: "Tgr" }, { jenis: "Surat Keuangan", kode: "Keu" }, { jenis: "Surat Keputusan", kode: "Kep" }, { jenis: "Peraturan Organisasi", kode: "PO" }, { jenis: "Berita Acara", kode: "BA" }, { jenis: "Sertifikat", kode: "Ser" }, { jenis: "Piagam Penghargaan", kode: "Pgm" }
+        ];
+
+        let rawRef = JSON.parse(localStorage.getItem('eduadmin_ref_v1')) || {};
+        let refData = { ...DEFAULT_REF, ...rawRef };
+        let financeData = JSON.parse(localStorage.getItem('eduadmin_finance_v5')) || [];
+        let mailData = JSON.parse(localStorage.getItem('eduadmin_mail_v5')) || [];
+        
+        let currentUser = null;
+        let currentTypeFilter = 'all';
+        let currentSort = { col: 'date', dir: 'asc' };
+        let editingId = null;
+        
+        let currentMailTypeFilter = 'all';
+        let currentMailSort = { col: 'date', dir: 'asc' };
+        let editingMailId = null;
+
+        let selectedFinanceIds = [];
+        let selectedMailIds = [];
+
+        /**
+         * UTILITY FUNCTIONS
+         */
+        function formatSimpleIDR(num) {
+            if (num === 0 || isNaN(num)) return "Rp. 0";
+            return 'Rp. ' + new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num);
+        }
+        function formatRupiahDisplay(angka) {
+            const number_string = angka.toString().replace(/[^0-9]/g, ''); const sisa = number_string.length % 3; let rupiah = number_string.substr(0, sisa);
+            const ribuan = number_string.substr(sisa).match(/\d{3}/gi); if (ribuan) { const separator = sisa ? '.' : ''; rupiah += separator + ribuan.join('.'); }
+            return rupiah;
+        }
+        function parseCurrency(str) { if (!str) return 0; return parseInt(str.toString().replace(/[^0-9]/g, '')) || 0; }
+        function formatDate(dateStr) { if(!dateStr) return "-"; const d = new Date(dateStr); return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function getRomanMonth(monthIdx) { return ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][monthIdx]; }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            const iconColor = type === 'success' ? 'text-emerald-400' : 'text-rose-400';
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 ${iconColor}"></i><span class="text-[11px] font-bold">${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.animation = 'slideInRight 0.3s ease-out reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * AUTHENTICATION
+         */
+        function togglePasswordVisibility(inputId, iconId) {
+            const passInput = document.getElementById(inputId); const eyeIcon = document.getElementById(iconId);
+            if (passInput.type === 'password') { passInput.type = 'text'; eyeIcon.setAttribute('data-lucide', 'eye-off'); }
+            else { passInput.type = 'password'; eyeIcon.setAttribute('data-lucide', 'eye'); }
+            lucide.createIcons();
+        }
+        
+        function handleLogin(e) {
+            e.preventDefault();
+            const userRole = document.getElementById('login-user').value; 
+            const passInput = document.getElementById('login-pass').value;
+            const rememberMe = document.getElementById('login-remember').checked;
+
+            let validPassword = "";
+            if (userRole === "Pimpinan Organisasi") validPassword = refData.principalPassword;
+            else if (userRole === "Pengelola Keuangan") validPassword = refData.treasurerPassword;
+            else if (userRole === "Pengelola Administrasi") validPassword = refData.managerPassword;
+
+            if (passInput === validPassword) {
+                if(rememberMe) {
+                    localStorage.setItem('sakti_remembered_role', userRole);
+                    localStorage.setItem('sakti_remembered_pass', passInput);
+                } else {
+                    localStorage.removeItem('sakti_remembered_role');
+                    localStorage.removeItem('sakti_remembered_pass');
+                }
+                login(userRole);
+            } else {
+                showToast('Kata sandi salah!', 'error');
+            }
+        }
+
+        function checkRememberedUser() {
+            const role = localStorage.getItem('sakti_remembered_role');
+            const pass = localStorage.getItem('sakti_remembered_pass');
+            if(role && pass) {
+                const roleEl = document.getElementById('login-user');
+                const passEl = document.getElementById('login-pass');
+                if (roleEl) roleEl.value = role;
+                if (passEl) passEl.value = pass;
+                const remEl = document.getElementById('login-remember');
+                if (remEl) remEl.checked = true;
+            }
+        }
+
+        function login(role) {
+            currentUser = role;
+            document.getElementById('login-screen').classList.add('hidden'); document.getElementById('app-content').classList.remove('hidden');
+            applyRolePermissions(role);
+            const initialTab = role === 'Pengelola Administrasi' ? 'surat' : (role === 'Pengelola Keuangan' ? 'keuangan' : 'dashboard');
+            showTab(initialTab);
+            let displayName = (role === 'Pimpinan Organisasi') ? refData.principalName : (role === 'Pengelola Keuangan' ? refData.treasurerName : refData.managerName);
+            document.getElementById('welcome-user').textContent = displayName;
+            document.getElementById('ref-display-name').textContent = displayName;
+            document.getElementById('ref-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=e11d48&color=fff&bold=true`;
+            document.getElementById('user-role-label').textContent = role;
+            lucide.createIcons();
+        }
+
+        function applyRolePermissions(user) {
+            const elms = { utama: document.getElementById('nav-section-utama'), modul: document.getElementById('nav-section-modul'), laporan: document.getElementById('nav-section-laporan'), sistem: document.getElementById('nav-section-sistem'), fin: document.getElementById('nav-keuangan'), surat: document.getElementById('nav-surat'), expFin: document.getElementById('nav-export-finance'), expMail: document.getElementById('nav-export-mail') };
+            Object.values(elms).forEach(el => el && el.classList.remove('hidden'));
+            if (user === 'Pengelola Keuangan') { elms.utama.classList.add('hidden'); elms.surat.classList.add('hidden'); elms.expMail.classList.add('hidden'); elms.sistem.classList.add('hidden'); }
+            else if (user === 'Pengelola Administrasi') { elms.utama.classList.add('hidden'); elms.fin.classList.add('hidden'); elms.expFin.classList.add('hidden'); elms.sistem.classList.add('hidden'); }
+        }
+
+        function logout() { currentUser = null; document.getElementById('login-pass').value = ''; document.getElementById('login-screen').classList.remove('hidden'); document.getElementById('app-content').classList.add('hidden'); }
+
+        /**
+         * TABLE SORTING
+         */
+        function handleSort(col) {
+            if (currentSort.col === col) currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+            else { currentSort.col = col; currentSort.dir = 'asc'; }
+            renderFinance();
+        }
+
+        function handleMailSort(col) {
+            if (currentMailSort.col === col) currentMailSort.dir = currentMailSort.dir === 'asc' ? 'desc' : 'asc';
+            else { currentMailSort.col = col; currentMailSort.dir = 'asc'; }
+            renderMail();
+        }
+
+        /**
+         * BULK DELETE
+         */
+        function toggleAllCheckboxes(module) {
+            const master = document.getElementById(`${module}-check-all`);
+            const data = module === 'fin' ? getFilteredFinanceData() : getFilteredMailData();
+            if (master.checked) {
+                if (module === 'fin') selectedFinanceIds = data.map(f => f.id);
+                else selectedMailIds = data.map(m => m.id);
+            } else {
+                if (module === 'fin') selectedFinanceIds = [];
+                else selectedMailIds = [];
+            }
+            module === 'fin' ? renderFinance() : renderMail();
+        }
+
+        function toggleRowCheck(module, id) {
+            if (module === 'fin') {
+                if (selectedFinanceIds.includes(id)) selectedFinanceIds = selectedFinanceIds.filter(i => i !== id);
+                else selectedFinanceIds.push(id);
+                renderFinance();
+            } else {
+                if (selectedMailIds.includes(id)) selectedMailIds = selectedMailIds.filter(i => i !== id);
+                else selectedMailIds.push(id);
+                renderMail();
+            }
+        }
+
+        function deleteSelectedFinance() {
+            if (confirm(`Hapus ${selectedFinanceIds.length} transaksi terpilih?`)) {
+                financeData = financeData.filter(f => !selectedFinanceIds.includes(f.id));
+                selectedFinanceIds = [];
+                saveData();
+                showToast('Transaksi dihapus', 'alert');
+            }
+        }
+
+        function deleteSelectedMail() {
+            if (confirm(`Hapus ${selectedMailIds.length} agenda terpilih?`)) {
+                mailData = mailData.filter(m => !selectedMailIds.includes(m.id));
+                selectedMailIds = [];
+                saveData();
+                showToast('Agenda dihapus', 'alert');
+            }
+        }
+
+        function getExportTimestamp() {
+            const now = new Date();
+            const Y = now.getFullYear();
+            const M = String(now.getMonth() + 1).padStart(2, '0');
+            const D = String(now.getDate()).padStart(2, '0');
+            const h = String(now.getHours()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            return `${Y}${M}${D} ${h};${s}`;
+        }
+
+        /**
+         * RENDER FUNCTIONS
+         */
+        function renderNotifications() {
+            const list = document.getElementById('notif-list');
+            const dot = document.getElementById('notif-dot');
+            if (!list) return;
+
+            let activities = [];
+            if (currentUser === "Pengelola Keuangan" || currentUser === "Pimpinan Organisasi") {
+                const fin = [...financeData].sort((a,b) => b.id - a.id).slice(0, 5).map(f => ({ title: f.desc, subtitle: `${f.type === 'pemasukan' ? '+' : '-'} ${formatSimpleIDR(f.amount)}`, date: f.date, icon: 'banknote', color: f.type === 'pemasukan' ? 'text-emerald-500' : 'text-rose-500', bg: f.type === 'pemasukan' ? 'bg-emerald-50' : 'bg-rose-50' }));
+                activities = activities.concat(fin);
+            }
+            if (currentUser === "Pengelola Administrasi" || currentUser === "Pimpinan Organisasi") {
+                const mail = [...mailData].sort((a,b) => b.id - a.id).slice(0, 5).map(m => ({ title: m.subject, subtitle: `No: ${m.no}`, date: m.date, icon: 'scroll', color: 'text-amber-500', bg: 'bg-amber-50' }));
+                activities = activities.concat(mail);
+            }
+            activities.sort((a,b) => new Date(b.date) - new Date(a.date));
+            const finalActivities = activities.slice(0, 5);
+
+            if (finalActivities.length === 0) {
+                list.innerHTML = '<div class="p-6 text-center text-[10px] text-slate-400">Belum ada aktivitas</div>';
+                if (dot) dot.classList.add('hidden');
+            } else {
+                if (dot) dot.classList.remove('hidden');
+                list.innerHTML = finalActivities.map(a => `
+                    <div class="p-3 hover:bg-slate-50 transition-all flex gap-3">
+                        <div class="w-8 h-8 ${a.bg} rounded-lg flex items-center justify-center shrink-0">
+                            <i data-lucide="${a.icon}" class="w-4 h-4 ${a.color}"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <p class="text-[11px] font-bold text-slate-800 truncate">${a.title}</p>
+                            <p class="text-[9px] font-semibold ${a.color} truncate">${a.subtitle}</p>
+                            <p class="text-[8px] text-slate-400 mt-0.5">${formatDate(a.date)}</p>
+                        </div>
+                    </div>`).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function renderFinance() {
+            const container = document.getElementById('table-finance-body'); 
+            let data = getFilteredFinanceData(); 
+            const empty = document.getElementById('finance-empty-state');
+            const bulkBtn = document.getElementById('btn-bulk-delete-fin');
+
+            document.getElementById('cnt-all').textContent = data.length; 
+            document.getElementById('cnt-in').textContent = data.filter(f => f.type === 'pemasukan').length; 
+            document.getElementById('cnt-out').textContent = data.filter(f => f.type === 'pengeluaran').length;
+
+            if(selectedFinanceIds.length > 0) bulkBtn.classList.remove('hidden');
+            else bulkBtn.classList.add('hidden');
+
+            if(data.length === 0) { container.innerHTML = ''; empty.classList.remove('hidden'); }
+            else {
+                empty.classList.add('hidden');
+                data.sort((a, b) => {
+                    let valA = a[currentSort.col], valB = b[currentSort.col];
+                    if (currentSort.col === 'index') { valA = a.originalIndex; valB = b.originalIndex; }
+                    if (typeof valA === 'string') return currentSort.dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                    return currentSort.dir === 'asc' ? valA - valB : valB - valA;
+                });
+
+                container.innerHTML = data.map(f => {
+                    const isChecked = selectedFinanceIds.includes(f.id);
+                    return `<tr class="hover:bg-slate-50 transition border-b border-slate-50 group">
+                        <td class="px-2 py-1.5 text-center"><input type="checkbox" ${isChecked ? 'checked' : ''} onclick="toggleRowCheck('fin', ${f.id})" class="w-3.5 h-3.5"></td>
+                        <td class="px-2 py-1.5 text-center font-bold text-slate-300 text-[10px]">${f.originalIndex}</td>
+                        <td class="px-3 py-1.5 font-bold text-slate-800 text-center">${formatDate(f.date)}</td>
+                        <td class="px-4 py-1.5 font-bold text-slate-800">${f.desc}</td>
+                        <td class="px-2 py-1.5 text-center font-bold text-slate-600">${f.volume}</td>
+                        <td class="px-2 py-1.5 text-center text-slate-500">${f.unit || '-'}</td>
+                        <td class="px-3 py-1.5 text-right text-slate-500 whitespace-nowrap">${formatSimpleIDR(f.unitPrice)}</td>
+                        <td class="px-3 py-1.5 text-right font-bold text-emerald-600 whitespace-nowrap">${f.type === 'pemasukan' ? formatSimpleIDR(f.amount) : '-'}</td>
+                        <td class="px-3 py-1.5 text-right font-bold text-rose-500 whitespace-nowrap">${f.type === 'pengeluaran' ? formatSimpleIDR(f.amount) : '-'}</td>
+                        <td class="px-3 py-1.5 text-right font-extrabold text-slate-900 bg-slate-100/30 whitespace-nowrap">${formatSimpleIDR(f.saldo)}</td>
+                        <td class="px-2 py-1.5 text-center flex justify-center gap-1">
+                            <button onclick="openEditFinance(${f.id})" class="p-1 text-slate-300 hover:text-rose-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteFinance(${f.id})" class="p-1 text-slate-300 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                    </tr>`
+                }).join('');
+            }
+            let tIn = data.filter(f => f.type === 'pemasukan').reduce((a,b) => a + b.amount, 0), tOut = data.filter(f => f.type === 'pengeluaran').reduce((a,b) => a + b.amount, 0);
+            document.getElementById('sum-in').textContent = formatSimpleIDR(tIn); document.getElementById('sum-out').textContent = formatSimpleIDR(tOut); document.getElementById('sum-net').textContent = formatSimpleIDR(tIn - tOut);
+            lucide.createIcons();
+        }
+
+        function renderMail() {
+            const container = document.getElementById('table-mail-body'); 
+            let data = getFilteredMailData(); 
+            const empty = document.getElementById('mail-empty-state');
+            const bulkBtn = document.getElementById('btn-bulk-delete-mail');
+
+            document.getElementById('mcnt-all').textContent = data.length; 
+            document.getElementById('mcnt-in').textContent = data.filter(m => m.type === 'Masuk').length; 
+            document.getElementById('mcnt-out').textContent = data.filter(m => m.type === 'Keluar').length;
+
+            if(selectedMailIds.length > 0) bulkBtn.classList.remove('hidden');
+            else bulkBtn.classList.add('hidden');
+
+            if(data.length === 0) { container.innerHTML = ''; empty.classList.remove('hidden'); }
+            else {
+                empty.classList.add('hidden');
+                data.sort((a, b) => {
+                    let valA = a[currentMailSort.col], valB = b[currentMailSort.col];
+                    if (currentMailSort.col === 'index') { valA = mailData.indexOf(a); valB = mailData.indexOf(b); }
+                    if (typeof valA === 'string') return currentMailSort.dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                    return currentMailSort.dir === 'asc' ? valA - valB : valB - valA;
+                });
+
+                container.innerHTML = data.map((m, i) => {
+                    const isChecked = selectedMailIds.includes(m.id);
+                    return `<tr class="hover:bg-slate-50 transition border-b border-slate-50 group">
+                        <td class="px-2 py-1.5 text-center"><input type="checkbox" ${isChecked ? 'checked' : ''} onclick="toggleRowCheck('mail', ${m.id})" class="w-3.5 h-3.5"></td>
+                        <td class="px-2 py-1.5 text-center font-bold text-slate-300 text-[10px]">${i + 1}</td>
+                        <td class="px-3 py-1.5 text-center"><span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${m.type === 'Masuk' ? 'bg-blue-50 text-blue-600' : 'bg-orange-50 text-orange-600'}">${m.type}</span></td>
+                        <td class="px-3 py-1.5 text-slate-600 font-bold text-center">${formatDate(m.date)}</td>
+                        <td class="px-4 py-1.5 font-bold text-slate-700 truncate max-w-[150px]">${m.no}</td>
+                        <td class="px-4 py-1.5 font-bold text-slate-800 truncate max-w-[150px]">${m.fromTo}</td>
+                        <td class="px-4 py-1.5 text-slate-600 truncate max-w-[200px]">${m.subject}</td>
+                        <td class="px-2 py-1.5 text-center flex justify-center gap-1">
+                            <button onclick="openEditMail(${m.id})" class="p-1 text-slate-300 hover:text-rose-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteMail(${m.id})" class="p-1 text-slate-300 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                    </tr>`
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * EXPORT ACTIONS
+         */
+        function exportToExcel() {
+            const data = getFilteredFinanceData(true); if (data.length === 0) return alert('Tidak ada data');
+            const exF = document.getElementById('export-date-from').value, exT = document.getElementById('export-date-to').value;
+            const periodText = `PERIODE: ${exF ? formatDate(exF) : '-'} s.d ${exT ? formatDate(exT) : '-'}`;
+            const headerTitle = `LAPORAN KEUANGAN ${refData.schoolName}`;
+            const tableHeader = ['NO', 'JENIS', 'TANGGAL', 'URAIAN', 'VOL', 'SATUAN', 'HARGA SATUAN', 'MASUK', 'KELUAR', 'SALDO'];
+            const wsData = data.map((f, i) => [i + 1, f.type.toUpperCase(), formatDate(f.date), f.desc, f.volume, f.unit || '', f.unitPrice, f.type === 'pemasukan' ? f.amount : 0, f.type === 'pengeluaran' ? f.amount : 0, f.saldo]);
+            const wb = XLSX.utils.book_new(); 
+            const ws = XLSX.utils.aoa_to_sheet([[headerTitle.toUpperCase()], [periodText.toUpperCase()], [], tableHeader, ...wsData]); 
+            XLSX.utils.book_append_sheet(wb, ws, "BKU"); 
+            XLSX.writeFile(wb, `BKU_PGRI_${getExportTimestamp()}.xlsx`); toggleExportModal();
+        }
+
+        function exportToPDF() {
+            const data = getFilteredFinanceData(true); if (data.length === 0) return alert('Tidak ada data');
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4');
+            const exF = document.getElementById('export-date-from').value, exT = document.getElementById('export-date-to').value;
+            doc.setFontSize(14); doc.text(`LAPORAN KEUANGAN ${refData.schoolName}`.toUpperCase(), 148, 12, { align: 'center' });
+            doc.setFontSize(10); doc.text(`PERIODE: ${exF ? formatDate(exF) : '-'} s.d ${exT ? formatDate(exT) : '-'}`.toUpperCase(), 148, 18, { align: 'center' });
+            const tableHeader = ['NO', 'JENIS', 'TANGGAL', 'URAIAN', 'VOL', 'SATUAN', 'HRG SATUAN', 'MASUK', 'KELUAR', 'SALDO'];
+            const rows = data.map((f, i) => [i + 1, f.type.toUpperCase(), formatDate(f.date), f.desc, f.volume, f.unit || '', formatSimpleIDR(f.unitPrice), f.type === 'pemasukan' ? formatSimpleIDR(f.amount) : '-', f.type === 'pengeluaran' ? formatSimpleIDR(f.amount) : '-', formatSimpleIDR(f.saldo)]);
+            doc.autoTable({ head: [tableHeader], body: rows, startY: 25, theme: 'grid', styles: { fontSize: 8 }, headStyles: { halign: 'center', fillColor: [225, 29, 72] } });
+            addSignatureBlock(doc, doc.lastAutoTable.finalY + 12, "Keuangan");
+            doc.save(`BKU_PGRI_${getExportTimestamp()}.pdf`); toggleExportModal();
+        }
+
+        function exportMailToExcel() {
+            const data = getFilteredMailData(true); if (data.length === 0) return alert('Tidak ada data');
+            const exF = document.getElementById('export-date-from').value, exT = document.getElementById('export-date-to').value;
+            const headerTitle = `AGENDA SURAT ${refData.schoolName}`;
+            const tableHeader = ['NO', 'JENIS', 'TANGGAL', 'NOMOR', 'ASAL/TUJUAN', 'PERIHAL'];
+            const wsData = data.map((m, i) => [i + 1, m.type.toUpperCase(), formatDate(m.date), m.no, m.fromTo, m.subject]);
+            const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet([[headerTitle.toUpperCase()], [formatDate(exF) + " s.d " + formatDate(exT)], [], tableHeader, ...wsData]); 
+            XLSX.utils.book_append_sheet(wb, ws, "Agenda"); XLSX.writeFile(wb, `Agenda_PGRI_${getExportTimestamp()}.xlsx`); toggleExportModal();
+        }
+
+        function exportMailToPDF() {
+            const data = getFilteredMailData(true); if (data.length === 0) return alert('Tidak ada data');
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4');
+            doc.setFontSize(14); doc.text(`AGENDA SURAT ${refData.schoolName}`.toUpperCase(), 148, 12, { align: 'center' });
+            const tableHeader = ['NO', 'JENIS', 'TANGGAL', 'NOMOR SURAT', 'ASAL / TUJUAN', 'PERIHAL'];
+            const rows = data.map((m, i) => [i + 1, m.type.toUpperCase(), formatDate(m.date), m.no, m.fromTo, m.subject]);
+            doc.autoTable({ head: [tableHeader], body: rows, startY: 25, theme: 'grid', styles: { fontSize: 8 }, headStyles: { halign: 'center', fillColor: [180, 83, 9] } });
+            addSignatureBlock(doc, doc.lastAutoTable.finalY + 12, "Pengelola");
+            doc.save(`Agenda_PGRI_${getExportTimestamp()}.pdf`); toggleExportModal();
+        }
+
+        function zoomDevPhoto() { document.getElementById('zoom-photo-modal').classList.add('active'); }
+        function closeZoomPhoto() { document.getElementById('zoom-photo-modal').classList.remove('active'); }
+
+        /**
+         * CORE APP LOGIC
+         */
+        function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('active')); }
+        function toggleDevModal() { const m = document.getElementById('dev-modal'); m.classList.toggle('active'); lucide.createIcons(); }
+        function toggleNotifDropdown() { const d = document.getElementById('notif-dropdown'); d.classList.toggle('active'); if (d.classList.contains('active')) renderNotifications(); }
+
+        function toggleSidebar() { if (window.innerWidth < 1024) document.body.classList.toggle('sidebar-open'); else document.body.classList.toggle('sidebar-hidden'); }
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            const btn = document.getElementById(`btn-${tabId}`); if(btn) btn.classList.add('active');
+            const titles = { 'dashboard': 'Dashboard', 'keuangan': 'Laporan Keuangan', 'surat': 'Agenda Surat', 'referensi': 'Data Referensi' };
+            document.getElementById('page-title').textContent = titles[tabId];
+            if (window.innerWidth < 1024) document.body.classList.remove('sidebar-open');
+            renderAll();
+        }
+
+        function toggleFinanceModal() {
+            const m = document.getElementById('finance-modal');
+            if(!m.classList.contains('active')) {
+                editingId = null; document.getElementById('modal-title').textContent = "Tambah Transaksi Baru";
+                document.getElementById('form-finance').reset(); document.getElementById('fin-date').valueAsDate = new Date(); document.getElementById('fin-display-total').textContent = "Rp. 0";
+            }
+            m.classList.toggle('active'); lucide.createIcons();
+        }
+
+        function updateMailLabel() {
+            const typeInput = document.querySelector('input[name="mail-type-modal"]:checked');
+            const type = typeInput ? typeInput.value : 'Masuk';
+            document.getElementById('mail-from-to-label').textContent = type === 'Masuk' ? 'Asal' : 'Tujuan';
+            const btnGen = document.getElementById('btn-open-generator'), inputNo = document.getElementById('mail-no-modal');
+            if (type === 'Keluar') { btnGen.classList.remove('hidden'); inputNo.readOnly = true; inputNo.placeholder = "Gunakan Generator"; }
+            else { btnGen.classList.add('hidden'); inputNo.readOnly = false; inputNo.placeholder = "Contoh: 001/SK/2024"; }
+        }
+
+        function toggleMailModal() {
+            const m = document.getElementById('mail-modal');
+            if(!m.classList.contains('active')) {
+                editingMailId = null; document.getElementById('mail-modal-title').textContent = "Registrasi Agenda Baru";
+                document.getElementById('form-surat-modal').reset(); document.getElementById('mail-date-modal').valueAsDate = new Date(); updateMailLabel();
+            }
+            m.classList.toggle('active'); lucide.createIcons();
+        }
+
+        function toggleMailGenerator() {
+            const m = document.getElementById('mail-generator-modal');
+            if(!m.classList.contains('active')) { 
+                document.getElementById('gen-prov').value = "BTE"; 
+                document.getElementById('gen-wil').value = "36.01"; 
+                document.getElementById('gen-masa-bakti').value = refData.masaBakti || "XXIII";
+                document.getElementById('gen-tahun').value = new Date().getFullYear();
+                predictNextMailSerial(); 
+            }
+            m.classList.toggle('active'); lucide.createIcons();
+        }
+
+        function toggleExportModal(type) {
+            const m = document.getElementById('export-modal');
+            const btEx = document.getElementById('btn-export-excel'), btPd = document.getElementById('btn-export-pdf');
+            document.getElementById('export-date-from').value = ''; document.getElementById('export-date-to').value = '';
+            if(type === 'finance') { document.getElementById('export-modal-title').textContent = "Ekspor Laporan Keuangan"; document.getElementById('export-modal-subtitle').textContent = "Keuangan & Kas"; btEx.onclick = exportToExcel; btPd.onclick = exportToPDF; }
+            else if(type === 'mail') { document.getElementById('export-modal-title').textContent = "Ekspor Agenda Surat"; document.getElementById('export-modal-subtitle').textContent = "Agenda Surat"; btEx.onclick = exportMailToExcel; btPd.onclick = exportMailToPDF; }
+            m.classList.toggle('active'); lucide.createIcons();
+        }
+
+        function getFilteredFinanceData(isExport = false) {
+            const search = document.getElementById('fin-search').value.toLowerCase();
+            const month = document.getElementById('fin-month-filter').value, year = document.getElementById('fin-year-filter').value;
+            const exportFrom = isExport ? document.getElementById('export-date-from').value : null;
+            const exportTo = isExport ? document.getElementById('export-date-to').value : null;
+            const base = [...financeData].sort((a,b) => new Date(a.date) - new Date(b.date));
+            let run = 0;
+            const processed = base.map((f, i) => { if(f.type === 'pemasukan') run += f.amount; else run -= f.amount; return { ...f, saldo: run, originalIndex: i + 1 }; });
+            return processed.filter(f => {
+                const dStr = f.date; let matchDate = true;
+                if (isExport && (exportFrom || exportTo)) { if (exportFrom && dStr < exportFrom) matchDate = false; if (exportTo && dStr > exportTo) matchDate = false; }
+                else { const d = new Date(f.date); if (month !== 'all' && d.getMonth() !== parseInt(month)) matchDate = false; if (year !== 'all' && d.getFullYear() !== parseInt(year)) matchDate = false; }
+                return (currentTypeFilter === 'all' || f.type === currentTypeFilter) && matchDate && (f.desc.toLowerCase().includes(search));
+            });
+        }
+
+        function getFilteredMailData(isExport = false) {
+            const search = document.getElementById('mail-search').value.toLowerCase();
+            const month = document.getElementById('mail-month-filter').value, year = document.getElementById('mail-year-filter').value;
+            const exportFrom = isExport ? document.getElementById('export-date-from').value : null;
+            const exportTo = isExport ? document.getElementById('export-date-to').value : null;
+            const base = [...mailData].sort((a,b) => new Date(a.date) - new Date(b.date));
+            return base.filter(m => {
+                const dStr = m.date; let matchDate = true;
+                if (isExport && (exportFrom || exportTo)) { if (exportFrom && dStr < exportFrom) matchDate = false; if (exportTo && dStr > exportTo) matchDate = false; }
+                else { const d = new Date(m.date); if (month !== 'all' && d.getMonth() !== parseInt(month)) matchDate = false; if (year !== 'all' && d.getFullYear() !== parseInt(year)) matchDate = false; }
+                return (currentMailTypeFilter === 'all' || m.type === currentMailTypeFilter) && matchDate && (m.subject.toLowerCase().includes(search) || m.no.toLowerCase().includes(search) || m.fromTo.toLowerCase().includes(search));
+            });
+        }
+
+        function addSignatureBlock(doc, startY, role) {
+            const city = `${refData.schoolCityType || ""} ${refData.schoolCityName || ""}`.trim() || "Pandeglang"; const date = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            if (startY + 40 > doc.internal.pageSize.height) { doc.addPage(); startY = 20; }
+            doc.setFontSize(10); doc.text(`${city}, ${date}`, 200, startY); doc.text("Mengetahui,", 55, startY + 7); doc.text("Pimpinan Organisasi,", 55, startY + 12);
+            doc.text(`${role === "Pengelola" ? "Pengelola Administrasi" : "Pengelola Keuangan"},`, 200, startY + 12); doc.setFont("helvetica", "bold");
+            doc.text(refData.principalName, 55, startY + 35); doc.text(role === "Pengelola" ? refData.managerName : refData.treasurerName, 200, startY + 35);
+            doc.setFont("helvetica", "normal"); doc.text(`NPA. ${refData.principalNip}`, 55, startY + 40);
+            doc.text(`NPA. ${role === "Pengelola" ? refData.managerNip : refData.treasurerNip}`, 200, startY + 40);
+        }
+
+        function renderAll() { populateYearFilter(); renderDashboard(); renderFinance(); renderMail(); renderNotifications(); lucide.createIcons(); }
+        
+        function renderDashboard() {
+            let inc = 0, exp = 0; financeData.forEach(f => f.type === 'pemasukan' ? inc += f.amount : exp += f.amount);
+            document.getElementById('dash-school-name').textContent = refData.schoolName;
+            document.getElementById('dash-total-balance').textContent = formatSimpleIDR(inc - exp);
+            document.getElementById('dash-total-income').textContent = formatSimpleIDR(inc);
+            document.getElementById('dash-total-expense').textContent = formatSimpleIDR(exp);
+            document.getElementById('dash-total-mail').textContent = mailData.length;
+            const list = document.getElementById('dash-list-finance');
+            if(financeData.length === 0) list.innerHTML = '<p class="p-6 text-center text-[10px] text-slate-400 italic">Belum ada kas</p>';
+            else { const rec = [...financeData].sort((a,b) => b.id - a.id).slice(0, 5); list.innerHTML = rec.map(f => `<div class="px-5 py-2.5 flex justify-between items-center hover:bg-slate-50 transition-all"><div><p class="text-[11px] font-bold text-slate-800">${f.desc}</p><p class="text-[8px] text-slate-400 font-bold uppercase tracking-widest">${formatDate(f.date)}</p></div><span class="text-[11px] font-extrabold ${f.type === 'pemasukan' ? 'text-emerald-600' : 'text-rose-500'}">${f.type === 'pemasukan' ? '+' : '-'} ${formatSimpleIDR(f.amount)}</span></div>`).join(''); }
+        }
+
+        function handleFinanceSubmit(e) {
+            e.preventDefault();
+            const v = parseFloat(document.getElementById('fin-volume').value) || 1, p = parseCurrency(document.getElementById('fin-unit-price').value);
+            const entry = { id: editingId || Date.now(), date: document.getElementById('fin-date').value, type: document.getElementById('fin-type').value, desc: document.getElementById('fin-desc').value, volume: v, unit: document.getElementById('fin-unit').value, unitPrice: p, amount: v * p };
+            if (editingId) { const idx = financeData.findIndex(f => f.id === editingId); if(idx !== -1) financeData[idx] = entry; } else financeData.push(entry);
+            saveData(); toggleFinanceModal(); showToast('Kas disimpan');
+        }
+
+        function handleMailSubmit(e) {
+            e.preventDefault();
+            const typeInput = document.querySelector('input[name="mail-type-modal"]:checked'); if (!typeInput) return;
+            const entry = { id: editingMailId || Date.now(), type: typeInput.value, no: document.getElementById('mail-no-modal').value, date: document.getElementById('mail-date-modal').value, fromTo: document.getElementById('mail-from-to-modal').value, subject: document.getElementById('mail-subject-modal').value };
+            if (editingMailId) { const idx = mailData.findIndex(m => m.id === editingMailId); if(idx !== -1) mailData[idx] = entry; } else mailData.push(entry);
+            saveData(); toggleMailModal(); showToast('Agenda disimpan');
+        }
+
+        function openEditFinance(id) {
+            const f = financeData.find(x => x.id === id); if(!f) return;
+            editingId = id; document.getElementById('modal-title').textContent = "Edit Transaksi";
+            document.getElementById('fin-date').value = f.date; document.getElementById('fin-type').value = f.type; document.getElementById('fin-desc').value = f.desc; document.getElementById('fin-volume').value = f.volume; document.getElementById('fin-unit').value = f.unit || ''; document.getElementById('fin-unit-price').value = formatRupiahDisplay(f.unitPrice);
+            calculateFormTotal(); document.getElementById('finance-modal').classList.add('active'); lucide.createIcons();
+        }
+
+        function openEditMail(id) {
+            const m = mailData.find(x => x.id === id); if(!m) return;
+            editingMailId = id; document.getElementById('mail-modal-title').textContent = "Edit Agenda";
+            document.getElementById('mail-date-modal').value = m.date; document.getElementById('mail-no-modal').value = m.no; document.getElementById('mail-from-to-modal').value = m.fromTo; document.getElementById('mail-subject-modal').value = m.subject;
+            const radio = document.querySelector(`input[name="mail-type-modal"][value="${m.type}"]`); if (radio) radio.checked = true;
+            updateMailLabel(); document.getElementById('mail-modal').classList.add('active'); lucide.createIcons();
+        }
+
+        function deleteFinance(id) { if(confirm('Hapus transaksi?')) { financeData = financeData.filter(x => x.id !== id); saveData(); showToast('Dihapus', 'alert'); } }
+        function deleteMail(id) { if(confirm('Hapus agenda?')) { mailData = mailData.filter(x => x.id !== id); saveData(); showToast('Dihapus', 'alert'); } }
+
+        function saveRefData(e) {
+            e.preventDefault();
+            refData = { schoolName: document.getElementById('ref-school-name').value, address: document.getElementById('ref-school-address').value, npsn: document.getElementById('ref-npsn').value, schoolVillageType: document.getElementById('ref-school-village-type').value, schoolVillageName: document.getElementById('ref-school-village-name').value, schoolCityType: document.getElementById('ref-school-city-type').value, schoolCityName: document.getElementById('ref-school-city-name').value, district: document.getElementById('ref-school-district').value, province: document.getElementById('ref-school-province').value, principalName: document.getElementById('ref-principal-name').value, principalNip: document.getElementById('ref-principal-nip').value, principalPassword: document.getElementById('ref-principal-password').value, principalIdType: "NPA", treasurerName: document.getElementById('ref-treasurer-name').value, treasurerNip: document.getElementById('ref-treasurer-nip').value, treasurerPassword: document.getElementById('ref-treasurer-password').value, treasurerIdType: "NPA", managerName: document.getElementById('ref-manager-name').value, managerNip: document.getElementById('ref-manager-nip').value, managerPassword: document.getElementById('ref-manager-password').value, managerIdType: "NPA", masaBakti: document.getElementById('ref-masa-bakti').value };
+            localStorage.setItem('eduadmin_ref_v1', JSON.stringify(refData)); applyRefToUI(); showToast('Konfigurasi disimpan');
+        }
+
+        function applyRefToUI() {
+            const fields = ['school-name', 'school-address', 'npsn', 'school-village-type', 'school-village-name', 'school-city-type', 'school-city-name', 'school-district', 'school-province', 'principal-name', 'principal-nip', 'principal-password', 'treasurer-name', 'treasurer-nip', 'treasurer-password', 'manager-name', 'manager-nip', 'manager-password', 'masa-bakti'];
+            fields.forEach(f => { const el = document.getElementById(`ref-${f}`); if (el) { const key = f.replace(/-([a-z])/g, g => g[1].toUpperCase()); el.value = refData[key] || ""; } });
+            renderAll();
+        }
+
+        function saveData() { localStorage.setItem('eduadmin_finance_v5', JSON.stringify(financeData)); localStorage.setItem('eduadmin_mail_v5', JSON.stringify(mailData)); renderAll(); }
+
+        function populateYearFilter() {
+            const years = new Set([new Date().getFullYear()]); financeData.forEach(f => years.add(new Date(f.date).getFullYear())); mailData.forEach(m => years.add(new Date(m.date).getFullYear()));
+            const sorted = Array.from(years).sort((a,b) => b-a);
+            ['fin-year-filter', 'mail-year-filter'].forEach(id => { const el = document.getElementById(id); if(!el) return; const cur = el.value; el.innerHTML = '<option value="all">Semua Tahun</option>'; sorted.forEach(y => el.innerHTML += `<option value="${y}">${y}</option>`); el.value = cur || 'all'; });
+        }
+
+        function updateTime() { const now = new Date(); const tEl = document.getElementById('live-time'), dEl = document.getElementById('live-date'); if (tEl) tEl.textContent = now.toLocaleTimeString('id-ID'); if (dEl) dEl.textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }); }
+        
+        function backupToJson() { 
+            const blob = new Blob([JSON.stringify({ finance: financeData, mail: mailData, referensi: refData })], { type: 'application/json' }); 
+            const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Backup_PGRI_${getExportTimestamp().replace(';', '-')}.json`; a.click(); 
+        }
+
+        function restoreFromJson(input) {
+            if(!input.files[0]) return; const reader = new FileReader();
+            reader.onload = (e) => { try { const data = JSON.parse(e.target.result); financeData = data.finance || []; mailData = data.mail || []; refData = data.referensi || DEFAULT_REF; saveData(); localStorage.setItem('eduadmin_ref_v1', JSON.stringify(refData)); applyRefToUI(); showToast('Restore berhasil'); } catch(err) { alert('File tidak valid'); } };
+            reader.readAsText(input.files[0]);
+        }
+
+        function handleUnitPriceInput(el) { el.value = formatRupiahDisplay(el.value); }
+        function calculateFormTotal() { const v = parseFloat(document.getElementById('fin-volume').value) || 0, p = parseCurrency(document.getElementById('fin-unit-price').value); document.getElementById('fin-display-total').textContent = formatSimpleIDR(v * p); }
+        function handleFilterChange() { renderFinance(); renderMail(); }
+        function handleMailFilterChange() { renderMail(); }
+        
+        function setTypeFilter(t) { currentTypeFilter = t; document.querySelectorAll('#tab-keuangan .filter-pill').forEach(b => b.classList.remove('active')); document.getElementById(t === 'all' ? 'type-all' : (t === 'pemasukan' ? 'type-in' : 'type-out')).classList.add('active'); renderFinance(); }
+        function setTypeFilterMail(t) { currentMailTypeFilter = t; document.querySelectorAll('#tab-surat .filter-pill').forEach(b => b.classList.remove('active')); document.getElementById(t === 'all' ? 'mtype-all' : (t === 'Masuk' ? 'mtype-in' : 'mtype-out')).classList.add('active'); renderMail(); }
+
+        window.onload = () => {
+            const loginForm = document.getElementById('login-form'); if (loginForm) loginForm.addEventListener('submit', handleLogin);
+            const finForm = document.getElementById('form-finance'); if (finForm) finForm.addEventListener('submit', handleFinanceSubmit);
+            const mailForm = document.getElementById('form-surat-modal'); if (mailForm) mailForm.addEventListener('submit', handleMailSubmit);
+            const refForm = document.getElementById('form-referensi'); if (refForm) refForm.onsubmit = saveRefData;
+            document.querySelectorAll('input[name="mail-type-modal"]').forEach(r => r.addEventListener('change', updateMailLabel));
+            window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAllModals(); closeZoomPhoto(); } });
+            checkRememberedUser(); applyRefToUI(); populateMailGeneratorDropdowns(); updateTime(); setInterval(updateTime, 1000); lucide.createIcons();
+        };
+
+        function populateMailGeneratorDropdowns() {
+            const idxSelect = document.getElementById('gen-jenis-indeks'); const typeSelect = document.getElementById('gen-jenis-surat');
+            if (idxSelect) idxSelect.innerHTML = '<option value="">-- Indeks --</option>' + INDEKS_MAPPING.map(i => `<option value="${i.jenis}">${i.jenis}</option>`).join('');
+            if (typeSelect) typeSelect.innerHTML = '<option value="">-- Pilih Jenis Surat --</option>' + JENIS_SURAT_MAPPING.map(j => `<option value="${j.jenis}">${j.jenis}</option>`).join('');
+        }
+        function updateIndexCode() { autoGenerateNoSurat(); }
+        function updateLetterCode() { const val = document.getElementById('gen-jenis-surat').value; const item = JENIS_SURAT_MAPPING.find(j => j.jenis === val); autoGenerateNoSurat(); }
+        
+        /**
+         * AUTO GENERATE NO SURAT (KAIDAH PB PGRI 2025)
+         * Format: [Register] / [Kode Surat] / [Provinsi] / [Kode Kab/Kota] / [Masa Bakti] / [Tahun]
+         */
+        function autoGenerateNoSurat() {
+            const rawNoUrut = document.getElementById('gen-no-urut').value;
+            const jenisSuratVal = document.getElementById('gen-jenis-surat').value;
+            const itemSurat = JENIS_SURAT_MAPPING.find(j => j.jenis === jenisSuratVal);
+            const letterCode = itemSurat ? itemSurat.kode : '';
+            
+            const provCode = document.getElementById('gen-prov').value;
+            const wilCode = document.getElementById('gen-wil').value;
+            const masaBakti = document.getElementById('gen-masa-bakti').value;
+            const tahun = document.getElementById('gen-tahun').value;
+
+            let formattedNoUrut = ""; 
+            if (rawNoUrut) { 
+                const n = parseInt(rawNoUrut); 
+                formattedNoUrut = n < 10 ? n.toString().padStart(3, '0') : (n < 100 ? n.toString().padStart(3, '0') : n.toString()); 
+            }
+
+            const parts = []; 
+            if (formattedNoUrut) parts.push(formattedNoUrut);
+            if (letterCode) parts.push(letterCode);
+            if (provCode) parts.push(provCode);
+            if (wilCode) parts.push(wilCode);
+            if (masaBakti) parts.push(masaBakti);
+            if (tahun) parts.push(tahun);
+
+            const result = parts.join('/'); 
+            const display = document.getElementById('gen-result-display'); 
+            if (display) display.textContent = result || "---"; 
+            return result;
+        }
+
+        function predictNextMailSerial() {
+            const outgoing = mailData.filter(m => m.type === 'Keluar'); let lastNo = 0;
+            if (outgoing.length > 0) outgoing.forEach(m => { const bits = m.no.split('/'); if (bits.length >= 1) { const n = parseInt(bits[0]); if (!isNaN(n) && n > lastNo) lastNo = n; } });
+            const next = lastNo + 1; document.getElementById('gen-no-urut').value = next; document.getElementById('hint-no-urut').textContent = `Saran: Melanjutkan (${lastNo})`; autoGenerateNoSurat();
+        }
+        function applyGeneratedNumber() { const result = autoGenerateNoSurat(); if (result && result !== "---") { document.getElementById('mail-no-modal').value = result; toggleMailGenerator(); } }
+    </script>
+</body>
+</html>
